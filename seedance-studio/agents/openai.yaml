@@ -1,0 +1,4 @@
+interface:
+  display_name: "Seedance 本地工作台"
+  short_description: "在自己的视频资料库中检索教程、查找素材并规划分镜和相邻镜头衔接"
+  default_prompt: "用 $seedance-studio 整理灯塔场景的分镜与接点。"

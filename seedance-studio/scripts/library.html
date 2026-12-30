@@ -1,0 +1,74 @@
+<!doctype html><!-- seedance-studio-local-v1 -->
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>制作导航 · Seedance</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f5f0;color:#212e2d;font:15px/1.65 "Microsoft YaHei UI",sans-serif;margin:0}main{width:min(1120px,92%);margin:36px auto 80px}header,nav,.lane,.row,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header,.row,footer{justify-content:space-between}header{padding:24px 30px;background:#163936;color:white;border-radius:18px}h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:1px}small,.meta,footer{font-size:13px;color:#546864}header small{color:#bee2cb;letter-spacing:2px}header p{color:#dae9e4;font-size:14px}input,button,a,select{font:inherit;color:inherit;border-radius:9px}button,a,select{cursor:pointer;border:1px solid #d8ddd5;background:white;text-decoration:none;padding:7px 13px}button:hover,a:hover,button[aria-pressed=true]{background:#1d5951;color:white}input{padding:13px 17px;border:1px solid #becdc6;width:100%;margin:22px 0 14px;font-size:16px}nav{gap:7px}nav button{font-size:14px}.row{margin:22px 0 12px}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,312px),1fr));gap:14px}article{padding:19px;border-radius:13px;border:1px solid #dee3dd;background:white;display:flex;flex-direction:column;gap:10px;min-width:0;overflow-wrap:anywhere}h2{font-size:17px;line-height:1.48}article p{font-size:14px;color:#54645e}.lane{margin-top:auto;font-size:14px}.lane button{background:#e4f2e8;color:#1b5349;border:0}.lane button:hover{background:#bee2cb}b{color:#9c4c22}img{object-fit:contain;width:100%;height:180px;background:#f2f3ef;border-radius:7px}dialog{width:min(760px,95vw);border:0;border-radius:15px;padding:25px;color:inherit}dialog::backdrop{background:#162d2b99}dialog .row{margin-top:0}select{max-width:100%}pre{white-space:pre-wrap;overflow:auto;max-height:48vh;font:16px/1.8 inherit;font-family:inherit;line-height:1.85;overflow-wrap:anywhere}mark{background:#ffe49a}footer{border-top:1px solid #ddd;margin-top:28px;padding:16px 0}details{margin:16px 0;color:#47645a}summary{cursor:pointer}details p{padding:6px 0}#more{display:block;margin:20px auto}#more[hidden]{display:none}@media(max-width:560px){main{margin-top:14px}header{padding:18px}nav button{padding:6px 9px}h1{font-size:24px}dialog{padding:16px}}
+</style>
+<main><header><div><small>SEEDANCE &nbsp; / &nbsp; 本地资料库</small><h1>视频制作导航</h1><p id="stats"></p></div><button id="sop" style="color:#193e39;background:#d6efae">查看制作流程 ↗</button></header>
+<input type="search" id="q" placeholder="搜索转录、标题、BV 号或素材名，多个词用空格分开" aria-label="搜索资料">
+<nav id="filters"></nav>
+<details><summary>如何从素材开始做一段视频？</summary>
+<p>① 找到角色的正侧背参考与场景图，记录人物站位、视线和主光方向。② 把每张图对应的用途写清楚，按时间安排景别、运镜、动作和声音。③ 检查结尾姿势和下一段开头能否接上，特别留意发丝、衣摆和光影。</p>
+<p>在 Codex 输入「用 $seedance-studio 找到主角的参考图，按视角列出用途」。新增资料后，可让 Codex 用同一技能刷新制作导航。</p></details>
+<div class="row"><strong id="count" aria-live="polite"></strong><button id="reset">清除筛选</button></div>
+<section id="results"></section><button id="more">显示更多</button>
+<footer>转录可能有误，索引按标题截断弹幕和评论区。相同 BV 号共用一个条目，保留全部原报告入口。<span>离线浏览 · 请勿公开含私人转录的页面</span></footer></main>
+<dialog id="reader"><div class="row"><strong id="info"></strong><button id="closeBtn">关闭 ×</button></div><h2 id="topic"></h2><select id="chapters" aria-label="选择转录章节"></select><pre id="bodyText"></pre><div class="lane" id="sources"></div></dialog>
+<script type="application/json" id="catalog">__LOCAL_DATA__</script>
+<script>
+const $=id=>document.getElementById(id),{docs,media}=JSON.parse($('catalog').textContent);
+const all=[...docs,...media],src=p=>'./'+p.split('/').map(encodeURIComponent).join('/');
+function node(tag,t,cls){let el=document.createElement(tag);el.textContent=t||'';if(cls)el.className=cls;return el}
+function btn(t,fn){let el=node('button',t);el.onclick=fn;return el}
+function link(p,t){let a=node('a',t);a.href=src(p);a.target='_blank';a.rel='noopener';return a}
+$('stats').textContent=docs.length+' 个视频条目　/　'+docs.reduce((a,d)=>a+d.parts.length,0)+' 段转录　/　'+media.length+' 份素材与文档';
+let sop=media.find(m=>m.ext==='docx'&&/流程|SOP/i.test(m.title));if(sop)$('sop').replaceWith(link(sop.path,'制作流程 DOCX ↗'));else $('sop').hidden=true;
+document.querySelectorAll('header a').forEach(a=>a.style.cssText='color:#123830;background:#d6efae');
+const groups=['全部','流程与模板','角色图片','成品',...new Set(all.map(d=>d.group))];
+let active='全部',keys=[],limit=18;
+function match(d,g){return g==='全部'||d.group===g}
+for(let g of new Set(groups)){
+ let n=all.filter(d=>match(d,g)).length;if(!n)continue;
+ let b=btn(g+' '+n,()=>{active=g;render()});b.dataset.g=g;$('filters').append(b)
+}
+function markText(el,s){
+ el.replaceChildren();let lo=s.toLowerCase(),p=0;
+ while(p<s.length){let hits=keys.map(k=>[lo.indexOf(k,p),k]).filter(x=>x[0]>=0).sort((a,b)=>a[0]-b[0]);
+ if(!hits.length){el.append(s.slice(p));break}let [i,k]=hits[0];el.append(s.slice(p,i),node('mark',s.slice(i,i+k.length)));p=i+k.length}
+}
+function openDoc(d,part){
+ $('info').textContent=d.group+'  /  '+d.id;$('topic').textContent=d.title;
+ let c=$('chapters');c.replaceChildren();d.parts.forEach(([n],i)=>c.add(new Option((i+1)+' · '+(n||'转录正文'),i)));
+ c.hidden=!d.parts.length;c.selectedIndex=part;
+ c.onchange=()=>{let t=$('bodyText');markText(t,d.parts[c.selectedIndex]?.[1]||'这份报告没有转录，可从下方打开原报告。');t.scrollTop=0;t.querySelector('mark')?.scrollIntoView({block:'center'})};
+ $('sources').replaceChildren(...d.paths.map((p,i)=>link(p,'原报告'+(d.paths.length>1?' '+(i+1):'')+' ↗')));
+ $('reader').showModal();c.onchange()
+}
+$('closeBtn').onclick=()=>$('reader').close();
+const index=all.map(d=>({d,head:[d.group,d.id,d.title,d.path,d.role].join(' ').toLowerCase(),parts:(d.parts||[]).map(x=>x.join(' ').toLowerCase())}));
+function render(reset=true){
+ if(reset)limit=18;keys=$('q').value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+ for(let b of $('filters').children)b.setAttribute('aria-pressed',String(b.dataset.g===active));
+ let rows=index.filter(({d,head,parts})=>match(d,active)&&keys.every(k=>head.includes(k)||parts.some(p=>p.includes(k))));
+ const score=r=>keys.reduce((s,k)=>s+Number(r.head.includes(k)),0);
+ rows.sort((a,b)=>score(b)-score(a));$('count').textContent=active+'　·　'+rows.length+' 项';
+ const box=$('results');box.replaceChildren();$('more').hidden=rows.length<=limit;
+ if(!rows.length)box.append(node('p','没有匹配结果。试试减少关键词或清除筛选。'));
+ for(let {d,parts} of rows.slice(0,limit)){
+ let a=node('article'),lane=node('div','','lane'),h=node('h2');markText(h,d.title);
+ if(d.parts){
+ let best=0,w=-1;parts.forEach((s,i)=>{let z=keys.filter(k=>s.includes(k)).length;if(z>w){w=z;best=i}});
+ let label=node('div',d.group+'　·　'+(parts.length?parts.length+' 段':'无转录')+(d.paths.length>1?'　·　'+d.paths.length+' 份报告':''),'meta');
+ a.append(label);a.append(h);
+ if(w>0){let s=d.parts[best].join(' ').replace(/\n/g,' '),k=keys.find(k=>s.toLowerCase().includes(k)),i=k?s.toLowerCase().indexOf(k):0;
+ let p=node('p');markText(p,(i>27?'…':'')+s.slice(Math.max(0,i-27),i+48)+'…');a.append(p)}
+ lane.append(btn(parts.length?'阅读转录':'查看来源',()=>openDoc(d,best)),node('small',d.id))
+ }else{
+ let image=['jpg','jpeg','png','webp'].includes(d.ext);
+ if(image){let img=node('img');img.loading='lazy';img.src=src(d.path);img.alt=d.title;a.append(img)}
+ a.append(node('small',d.group+'　·　'+d.role+'　·　'+d.ext.toUpperCase()),h);
+ lane.append(link(d.path,image?'查看原图 ↗':'打开文件 ↗'),node('small',d.mb<0.01?'小于 0.01 MB':d.mb+' MB'))
+ }a.append(lane);box.append(a)
+ }}
+$('q').oninput=()=>render();$('more').onclick=()=>{limit+=24;render(false)};
+$('reset').onclick=()=>{active='全部';$('q').value='';render()};render()
+</script></html>

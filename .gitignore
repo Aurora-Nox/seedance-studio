@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+00-制作导航.html
+.env
+.DS_Store
+Thumbs.db
+demo/*
+!demo/seedance/
+demo/seedance/*
+!demo/seedance/镜头练习/
+demo/seedance/镜头练习/*
+!demo/seedance/镜头练习/灯塔.md
